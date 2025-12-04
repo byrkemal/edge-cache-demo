@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Kasa Simülasyonu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container { 
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 30px;
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .header { 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #f0f0f0;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .status { 
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .status::before {
+            content: '';
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: white;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .status.online { 
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .status.offline { 
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .empty-cache { 
+            text-align: center;
+            color: #95a5a6;
+            padding: 60px 20px;
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            border: 2px dashed #dee2e6;
+        }
+        
+        .empty-cache h2 {
+            color: #7f8c8d;
+            margin-bottom: 15px;
+            font-size: 22px;
+        }
+        
+        .empty-cache p {
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        
+        table { 
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            overflow: hidden;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        th, td { 
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        th { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+        
+        th:first-child {
+            border-top-left-radius: 12px;
+        }
+        
+        th:last-child {
+            border-top-right-radius: 12px;
+        }
+        
+        tbody tr {
+            transition: all 0.3s ease;
+        }
+        
+        tbody tr:hover {
+            background-color: #f8f9fa;
+            transform: scale(1.01);
+        }
+        
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+        
+        td {
+            color: #2c3e50;
+            font-size: 15px;
+        }
+        
+        td:nth-child(3) {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        
+        td:nth-child(4) {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        button { 
+            cursor: pointer;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 20px;
+            }
+            
+            table {
+                font-size: 13px;
+            }
+            
+            th, td {
+                padding: 10px;
+            }
+            
+            button {
+                padding: 8px 15px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Market Kasası Ürün Listesi (Yerel Önbellek)</h1>
+            {% if is_online %}
+                <span class="status online">Merkeze Bağlı (Online)</span>
+            {% else %}
+                <span class="status offline">Çevrimdışı (Offline)</span>
+            {% endif %}
+        </div>
+        {% if products %}
+            <table>
+                <thead>
+                    <tr><th>Barkod</th><th>Ürün Adı</th><th>Fiyat (TL)</th><th>Stok Adedi</th><th>İşlem</th></tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td>{{ product[0] }}</td>
+                        <td>{{ product[1] }}</td>
+                        <td>{{ "%.2f"|format(product[2]) }}</td>
+                        <td id="stok-{{ product[0] }}">{{ product[3] }}</td>
+                        <td><button onclick="sell('{{ product[0] }}')">1 Adet Sat</button></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="empty-cache">
+                <h2>Kasada Ürün Bulunmuyor</h2>
+                <p>Merkez depodan ürün listesini çekmek için senkronizasyonu çalıştırın.</p>
+            </div>
+        {% endif %}
+    </div>
+    <script>
+        function sell(barkod) {
+            fetch('/sell', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ barkod: barkod, adet: 1 })
+            })
+            .then(response => response.json())
+            .then(data => {
+                let stokElement = document.getElementById('stok-' + barkod);
+                stokElement.innerText = parseInt(stokElement.innerText) - 1;
+            })
+            .catch(error => console.error('Satış işleminde hata:', error));
+        }
+    </script>
+</body>
+</html>

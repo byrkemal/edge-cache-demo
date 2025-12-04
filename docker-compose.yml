@@ -1,0 +1,106 @@
+version: '3.8'
+
+networks:
+  frontend: # Tarayıcının ulaştığı dış ağ
+  backend:  # Şubelerin merkeze ulaştığı "internet" ağı
+  dag_lan:  # SADECE Dağ şubesinin iç ağı
+  sahil_lan: # SADECE Sahil şubesinin iç ağı
+
+services:
+  # MERKEZİ DEPO (Sadece backend ağında)
+  central_db:
+    image: postgres:13
+    container_name: central_db
+    networks:
+      - backend
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=central_content
+    volumes:
+      - central_db_data:/var/lib/postgresql/data
+      - ./init_central_db.sql:/docker-entrypoint-initdb.d/init.sql
+
+  central_server:
+    build: ./central_server
+    container_name: central_server
+    networks:
+      - backend
+    ports:
+      - "5001:5000"
+    depends_on:
+      - central_db
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=central_content
+      - PGHOST=central_db
+
+  # --- DAĞ ŞUBESİ ---
+  kasa_dag_db:
+    image: postgres:13
+    container_name: kasa_dag_db
+    networks:
+      - dag_lan # Sadece kendi iç ağına bağlı
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=edge_cache_dag
+    volumes:
+      - kasa_dag_data:/var/lib/postgresql/data
+      - ./init_edge_db.sql:/docker-entrypoint-initdb.d/init.sql
+
+  kasa_dag:
+    build: ./edge_server
+    container_name: kasa_dag
+    networks: # Artık 3 ağa birden bağlı
+      - frontend
+      - backend
+      - dag_lan
+    ports:
+      - "5002:5002"
+    depends_on:
+      - kasa_dag_db
+      - central_server
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=edge_cache_dag
+      - PGHOST=kasa_dag_db # Kendi DB'sine iç hattan ulaşacak
+
+  # --- SAHİL ŞUBESİ ---
+  kasa_sahil_db:
+    image: postgres:13
+    container_name: kasa_sahil_db
+    networks:
+      - sahil_lan # Sadece kendi iç ağına bağlı
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=edge_cache_sahil
+    volumes:
+      - kasa_sahil_data:/var/lib/postgresql/data
+      - ./init_edge_db.sql:/docker-entrypoint-initdb.d/init.sql
+
+  kasa_sahil:
+    build: ./edge_server
+    container_name: kasa_sahil
+    networks: # Artık 3 ağa birden bağlı
+      - frontend
+      - backend
+      - sahil_lan
+    ports:
+      - "5003:5002"
+    depends_on:
+      - kasa_sahil_db
+      - central_server
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=edge_cache_sahil
+      - PGHOST=kasa_sahil_db
+
+volumes:
+  central_db_data:
+  kasa_dag_data:
+  kasa_sahil_data:
